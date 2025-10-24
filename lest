@@ -1,0 +1,65 @@
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local LocalPlayer = Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+
+local aiming = false
+
+-- Helper to get all other players' heads
+local function getOtherPlayerHeads()
+    local heads = {}
+    for _, player in Players:GetPlayers() do
+        if player ~= LocalPlayer then
+            local character = player.Character
+            if character and character:FindFirstChild("Head") then
+                table.insert(heads, character.Head)
+            end
+        end
+    end
+    return heads
+end
+
+-- Helper to find nearest head to mouse
+local function getNearestHead()
+    local mousePos = UserInputService:GetMouseLocation()
+    local minDist = math.huge
+    local nearest = nil
+    local heads = getOtherPlayerHeads()
+    for _, head in heads do
+        local screenPos, onScreen = Camera:WorldToViewportPoint(head.Position)
+        if onScreen then
+            local dist = (Vector2.new(screenPos.X, screenPos.Y) - mousePos).Magnitude
+            if dist < minDist then
+                minDist = dist
+                nearest = head
+            end
+        end
+    end
+    return nearest
+end
+
+-- Input handling
+UserInputService.InputBegan:Connect(function(input, processed)
+    if processed then return end
+    if input.KeyCode == Enum.KeyCode.Q then
+        aiming = true
+    end
+end)
+
+UserInputService.InputEnded:Connect(function(input, processed)
+    if input.KeyCode == Enum.KeyCode.Q then
+        aiming = false
+    end
+end)
+
+-- Main loop
+RunService.RenderStepped:Connect(function()
+    if aiming then
+        local targetHead = getNearestHead()
+        if targetHead then
+            Camera.CFrame = CFrame.new(Camera.CFrame.Position, targetHead.Position)
+        end
+    end
+end)
+
